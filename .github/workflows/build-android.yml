@@ -43,7 +43,7 @@ jobs:
       # 下の「Record build status」が作業フォルダを空にするので、リリースに付けるファイルを先に避けておく
       - name: Keep outputs for release
         if: steps.build.outcome == 'success'
-        run: mkdir -p /tmp/keep && cp android/out/* /tmp/keep/
+        run: mkdir -p /tmp/keep && cp out/* /tmp/keep/
 
       # ビルド結果をブランチ android-build-status に残す(API を使えない環境からも結果を確かめられるように)
       - name: Record build status
@@ -71,6 +71,7 @@ jobs:
         if: steps.build.outcome == 'success'
         run: |
           git checkout -f "${GITHUB_SHA}"
+          cd "$GITHUB_WORKSPACE"
           mkdir -p android/out && cp /tmp/keep/* android/out/
 
       - name: Publish (prerelease, so firmware OTA "latest" is not affected)
