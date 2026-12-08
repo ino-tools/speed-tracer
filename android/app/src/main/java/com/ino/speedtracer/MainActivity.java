@@ -31,6 +31,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
@@ -45,14 +46,16 @@ import java.util.Collections;
 
 /**
  * SpeedTracer の Android アプリ。
- * 中身は GitHub Pages のアプリ(speed_tracer_pc.html)をそのまま表示し、ブラウザでは使えない部分
+ * 中身はアプリに同梱した Web アプリ(speed_tracer_pc.html)を表示し、ブラウザでは使えない部分
  * (Bluetooth・ファイル保存・SpeedTracer の WiFi への通信)をアプリ側で補う。
- * ページは公開版を読み込むので、アプリ自体を更新しなくても中身は最新になる。
+ * ページはアプリの中から読み込むので、通信なしで開ける。中身を新しくするにはアプリを更新する。
  */
 public class MainActivity extends Activity {
 
-    static final String APP_URL = "https://ino-tools.github.io/speed-tracer/speed_tracer_pc.html";
-    static final String[] ALLOWED_HOSTS = {"ino-tools.github.io", "192.168.4.1"};
+    // 同梱ファイルを https の仮のアドレスで配る(GPS など https が要る機能を使うため)
+    static final String APP_HOST = "appassets.androidplatform.net";
+    static final String APP_URL = "https://" + APP_HOST + "/web/speed_tracer_pc.html";
+    static final String[] ALLOWED_HOSTS = {APP_HOST, "192.168.4.1"};
 
     static final int REQ_FILE = 11;
     static final int REQ_PERM_LOCATION = 21;
@@ -64,6 +67,7 @@ public class MainActivity extends Activity {
     GeolocationPermissions.Callback geoCallback;
     String geoOrigin;
     ConnectivityManager.NetworkCallback wifiCallback;
+    WebViewAssetLoader assetLoader;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,7 +95,22 @@ public class MainActivity extends Activity {
             WebViewCompat.addDocumentStartJavaScript(web, bridgeJs, Collections.singleton("*"));
         }
 
+        assetLoader = new WebViewAssetLoader.Builder()
+                .setDomain(APP_HOST)
+                .addPathHandler("/web/", new WebViewAssetLoader.AssetsPathHandler(this) {
+                    @Override
+                    public android.webkit.WebResourceResponse handle(String path) {
+                        return super.handle("web/" + path);
+                    }
+                })
+                .build();
+
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                return assetLoader.shouldInterceptRequest(req.getUrl());
+            }
+
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 // 古い WebView 向けの予備(ページより先に入れられない場合)
@@ -115,8 +134,8 @@ public class MainActivity extends Activity {
                 if (req.isForMainFrame()) {
                     String html = "<html><body style='background:#0A0C0F;color:#E7E9EA;font-family:sans-serif;padding:24px;line-height:1.7'>"
                             + "<h3>アプリを読み込めませんでした</h3>"
-                            + "<p>初めて開くときはインターネット(モバイル通信など)が必要です。"
-                            + "一度開けば、次からは通信なしでも使えます。</p>"
+                            + "<p>アプリを一度閉じて、もう一度開いてください。"
+                            + "直らないときは、アプリを入れ直してください。</p>"
                             + "<p><a style='color:#4FD1C5' href='" + APP_URL + "'>もう一度読み込む</a></p></body></html>";
                     view.loadDataWithBaseURL(APP_URL, html, "text/html", "utf-8", APP_URL);
                 }
