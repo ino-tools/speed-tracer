@@ -11,8 +11,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Play に出すたびに versionCode を1つ上げる(同じ番号は二度と使えない)
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     // アップロード鍵(Play アプリ署名の「アップロード鍵」)。
