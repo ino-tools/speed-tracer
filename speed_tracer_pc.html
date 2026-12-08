@@ -750,7 +750,7 @@ setTimeout(function(){if(!t0){try{start();}catch(e){finish();}}},2500); // 文�
 <div id="app">
 
 <header>
-  <div class="title">Speed Tracer <span id="verTag" style="color:#4ade80;font-size:11px;letter-spacing:0;font-weight:600;vertical-align:middle">v2026-11-23.3</span></div>
+  <div class="title">Speed Tracer <span id="verTag" style="color:#4ade80;font-size:11px;letter-spacing:0;font-weight:600;vertical-align:middle">v2026-12-09.2</span></div>
   <div class="hright">
     <a class="badge" id="manualLink" href="./manual.html" style="text-decoration:none;cursor:pointer" title="使い方(説明書)" aria-label="使い方(説明書)">📖</a>
     <span class="badge" id="wakeBadge" style="cursor:pointer">💡</span>
@@ -1362,6 +1362,87 @@ const SK='spTracer_v3';
 function loadExtra(){try{return JSON.parse(localStorage.getItem(SK)||'{}');}catch(e){return {};}}
 function saveExtra(d){try{localStorage.setItem(SK,JSON.stringify(d));}catch(e){}}
 function allPats(){return Object.assign({},DEFAULT_PROFILES,loadExtra());}
+// ---- ランニング・自転車・トレーニング・名場面のパターン ----
+// 実際の記録の平均ペースを一定の速度で走るパターンと、トレーニング用の組み合わせ、10mごとのタイムから作った名場面。
+// 立ち上がりと止まる前の数秒だけゆるやかにつなぎ、全体の距離が記録と合うように速度を決めている。
+// 記録の出典: World Athletics(陸上の世界記録)、ツール・ド・フランス・UCIの公式記録(2026年末時点)。
+const PAT_NOTES={};
+const PAT_RUN=[
+  ['🏃 マラソン男子世界記録 サウェ 1:59:30',42195,7170],
+  ['🏃 マラソン女子(女子のみ) 世界記録 アセファ 2:15:41',42195,8141],
+  ['🏃 キプチョゲ 史上初の2時間切り 1:59:40(2019・非公認)',42195,7180],
+  ['🏃 10000m男子世界記録 チェプテゲイ 26:11',10000,1571],
+  ['🏃 10000m女子世界記録 チェベト 28:54',10000,1734],
+  ['🏃 5000m男子世界記録 チェプテゲイ 12:35',5000,755],
+  ['🏃 サブ3(マラソン3時間切り)の目安',42195,10800],
+  ['🏃 サブ4(マラソン4時間切り)の目安',42195,14400]
+];
+const PAT_BIKE=[
+  ['🚴 アルプ・デュエズ登坂 ポガチャル 35:27(2026)',13800,2127],
+  ['🚴 アルプ・デュエズ登坂 パンターニ 36:50(1995・換算)',13800,2210],
+  ['🚴 ツール最速の個人TT デニス 14:56(2015)',13800,896],
+  ['🚴 ツール最速ステージ(2026 第11ステージ 50.9km/h)',161300,11406],
+  ['🚴 ツール2026の全体平均ペース 43.3km/h(60分)',43300,3600],
+  ['🚴 1時間走の世界記録 ガンナ 56.792km(2022)',56792,3600,30]
+];
+// ペースメーカー(1kmを何分で走るか。30分間ずっと一定)
+const PAT_PACER=[[4,0],[4,30],[5,0],[5,30],[6,0],[7,0]].map(function(m){return '⏱ ペースメーカー '+m[0]+'分'+(m[1]?('0'+m[1]).slice(-2)+'秒':'00秒')+'/km(30分)';});
+const PAT_DRILL_RUN=['🏃 インターバル走 1分速く/1分ゆっくり ×8','🏃 タバタ式 20秒全力/10秒休み ×8','🏃 ビルドアップ走 30分で だんだん速く','🏃 ピラミッド走 1→2→3→2→1分'];
+const PAT_DRILL_BIKE=['🚴 インターバル 1分速く/1分ゆっくり ×8'];
+const PAT_LIMIT=['⚡ ボルト 100m 9.58(2009)10mごとの速度'];
+(function(){
+  function fmtP(pm){return Math.floor(pm)+'分'+('0'+Math.round((pm%1)*60)).slice(-2)+'秒';}
+  function addPace(list,isRun){
+    for(const e of list){
+      const name=e[0],dist=e[1],T=e[2],r=e[3]||(isRun?10:15);
+      const v=(dist/1000)/((T-r)/3600);                 // 一定で走る速度(km/h)
+      DEFAULT_PROFILES[name]=[[0,0],[r,+v.toFixed(2)],[T-r,+v.toFixed(2)],[T,0]];
+      const avg=(dist/1000)/(T/3600);
+      let note=parseFloat((dist/1000).toFixed(3))+'km・平均'+avg.toFixed(1)+'km/h';
+      if(isRun)note+='(1kmあたり'+fmtP(60/avg)+')';
+      PAT_NOTES[name]=note;
+    }
+  }
+  addPace(PAT_RUN,true);addPace(PAT_BIKE,false);
+  // 段(秒数,速度)を並べてつなぐ。切り替えは3秒でなめらかに。
+  function steps(list,note){
+    const pts=[[0,0]];let t=0,pv=0;
+    for(const g of list){const d=g[0],v=g[1];pts.push([t+3,v]);pts.push([t+d,v]);t+=d;pv=v;}
+    pts.push([t+5,0]);return pts;
+  }
+  function rep(n,a,b){const o=[];for(let i=0;i<n;i++){o.push(a);o.push(b);}return o;}
+  function def(name,pts,note){DEFAULT_PROFILES[name]=pts;PAT_NOTES[name]=note;}
+  // ペースメーカー
+  PAT_PACER.forEach(function(name,i){
+    const m=[[4,0],[4,30],[5,0],[5,30],[6,0],[7,0]][i],pm=m[0]+m[1]/60,v=60/pm;
+    def(name,[[0,0],[8,+v.toFixed(2)],[1792,+v.toFixed(2)],[1800,0]],'平均'+v.toFixed(1)+'km/h・30分で約'+(v*0.5).toFixed(1)+'km');
+  });
+  // ランニングのトレーニング
+  def(PAT_DRILL_RUN[0],steps([[180,8]].concat(rep(8,[60,16],[60,8]),[[180,6]])),'ウォームアップ3分→(速く16km/h・ゆっくり8km/h)×8→クールダウン3分');
+  def(PAT_DRILL_RUN[1],steps([[180,8]].concat(rep(8,[20,18],[10,6]),[[180,6]])),'ウォームアップ3分→(全力18km/h20秒・休み6km/h10秒)×8→クールダウン3分');
+  def(PAT_DRILL_RUN[2],steps([[360,8],[360,9.5],[360,11],[360,12.5],[360,14]]),'6分ごとに 8→9.5→11→12.5→14km/h(1kmあたり7分30秒→4分17秒)');
+  def(PAT_DRILL_RUN[3],steps([[180,8],[60,15],[60,8],[120,15],[120,8],[180,15],[180,8],[120,15],[120,8],[60,15],[60,8],[180,6]]),'速い15km/hとゆっくり8km/hを 1→2→3→2→1分ずつ');
+  // 自転車のトレーニング
+  def(PAT_DRILL_BIKE[0],steps([[300,20]].concat(rep(8,[60,35],[60,20]),[[300,15]])),'ウォームアップ5分→(速く35km/h・ゆっくり20km/h)×8→クールダウン5分');
+  // ボルト 100m 9.58(2009年ベルリン)。10mごとの通過タイム(スタートの合図から)と反応時間0.146秒から、区間ごとの平均速度を並べた。
+  (function(){
+    const tt=[0.146,1.89,2.88,3.78,4.64,5.47,6.29,7.10,7.92,8.75,9.58];
+    const pts=[[0,0],[tt[0],0]];
+    for(let i=1;i<tt.length;i++){pts.push([+((tt[i-1]+tt[i])/2).toFixed(3),+(36/(tt[i]-tt[i-1])).toFixed(2)]);}
+    pts.push([tt[10]+0.3,+(36/(tt[10]-tt[9])).toFixed(2)]);pts.push([tt[10]+4,0]);
+    const mx=Math.max.apply(null,pts.map(function(p){return p[1];}));
+    def(PAT_LIMIT[0],pts,'100m・平均37.6km/h・最高約'+mx.toFixed(1)+'km/h(人間の限界。見て楽しむ用です)');
+  })();
+})();
+const PAT_GROUPS=[
+  {label:'ランニング(実際の記録のペース)',names:PAT_RUN.map(function(e){return e[0];})},
+  {label:'自転車(実際の記録のペース)',names:PAT_BIKE.map(function(e){return e[0];})},
+  {label:'ペースメーカー(1kmあたりの時間)',names:PAT_PACER},
+  {label:'トレーニング(ランニング)',names:PAT_DRILL_RUN},
+  {label:'トレーニング(自転車)',names:PAT_DRILL_BIKE},
+  {label:'名場面(人間の限界)',names:PAT_LIMIT}
+];
+
 
 // =========================================================
 // CSV パーサー
@@ -1525,9 +1606,15 @@ function refreshSel(){
   while(patSel.options.length>1)patSel.remove(1);
   const dg=document.createElement('optgroup');dg.label='組み込みパターン';
   for(const n of Object.keys(DEFAULT_PROFILES)){
+    if(PAT_NOTES[n])continue;   // ランニング・自転車は下の別の組に入れる
     const o=document.createElement('option');o.value=n;o.textContent=n;dg.appendChild(o);
   }
   patSel.appendChild(dg);
+  for(const g of PAT_GROUPS){
+    const gg=document.createElement('optgroup');gg.label=g.label;
+    for(const n of g.names){const o=document.createElement('option');o.value=n;o.textContent=n;gg.appendChild(o);}
+    patSel.appendChild(gg);
+  }
   const ex=loadExtra();
   if(Object.keys(ex).length){
     const ug=document.createElement('optgroup');ug.label='読み込んだパターン';
@@ -1549,7 +1636,7 @@ function updateInfo(){
     tTotal.textContent='/ --:--';return;
   }
   const d=dur(curPts),maxV=Math.max(...curPts.map(p=>p[1]));
-  patInfo.textContent=curName+' / '+fmt(d)+' / 最高'+maxV.toFixed(0)+'km/h';
+  patInfo.textContent=curName+' / '+fmt(d)+' / 最高'+maxV.toFixed(0)+'km/h'+(PAT_NOTES[curName]?' / '+PAT_NOTES[curName]:'');
   tTotal.textContent='/ '+fmt(d);
 }
 patSel.addEventListener('change',function(){selectPat(this.value);});
@@ -1808,7 +1895,8 @@ function drawG(ct){
 
   const d=dur(curPts),FUT=5,PAST=5;
   const ws=Math.max(0,ct-PAST),we=Math.min(d,ct+FUT),sp=we-ws||1;
-  const maxV=Math.max(135,...curPts.map(p=>p[1]))+10;
+  const pkV=Math.max(...curPts.map(p=>p[1])),lowScale=pkV<60;   // ランニング・自転車は縦軸を細かく
+  const maxV=lowScale?Math.max(30,Math.ceil(pkV/10)*10+10):Math.max(135,pkV)+10;
   function xP(t){return((t-ws)/sp)*W;}
   const botPad=graphFsOn?H*0.30:8; // 全画面時は0km/hの位置を画面下から約30%の高さに引き上げる
   function yP(v){return H-botPad-(v/maxV)*(H-botPad-8);}
@@ -1828,7 +1916,7 @@ function drawG(ct){
     gCtx.restore();
   }
   // グリッド
-  [0,30,60,90,120].filter(v=>v<=maxV).forEach(function(v){
+  (lowScale?[0,10,20,30,40,50,60]:[0,30,60,90,120]).filter(v=>v<=maxV).forEach(function(v){
     gCtx.strokeStyle='rgba(40,60,90,0.6)';gCtx.lineWidth=1;gCtx.setLineDash([4,6]);
     gCtx.beginPath();gCtx.moveTo(0,yP(v));gCtx.lineTo(W,yP(v));gCtx.stroke();
     gCtx.setLineDash([]);
