@@ -40,6 +40,11 @@ jobs:
           echo "vn=${VN}" >> "$GITHUB_OUTPUT"
           echo "vc=${VC}" >> "$GITHUB_OUTPUT"
 
+      # 下の「Record build status」が作業フォルダを空にするので、リリースに付けるファイルを先に避けておく
+      - name: Keep outputs for release
+        if: steps.build.outcome == 'success'
+        run: mkdir -p /tmp/keep && cp android/out/* /tmp/keep/
+
       # ビルド結果をブランチ android-build-status に残す(API を使えない環境からも結果を確かめられるように)
       - name: Record build status
         if: always()
@@ -61,6 +66,12 @@ jobs:
           git add -A
           git commit -qm "android build ${GITHUB_RUN_NUMBER}: ${{ steps.build.outcome }}" || true
           git push -f origin android-build-status
+
+      - name: Restore outputs for release
+        if: steps.build.outcome == 'success'
+        run: |
+          git checkout -f "${GITHUB_SHA}"
+          mkdir -p android/out && cp /tmp/keep/* android/out/
 
       - name: Publish (prerelease, so firmware OTA "latest" is not affected)
         if: steps.build.outcome == 'success' && github.ref_name == 'main'
