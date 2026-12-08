@@ -97,12 +97,7 @@ public class MainActivity extends Activity {
 
         assetLoader = new WebViewAssetLoader.Builder()
                 .setDomain(APP_HOST)
-                .addPathHandler("/web/", new WebViewAssetLoader.AssetsPathHandler(this) {
-                    @Override
-                    public android.webkit.WebResourceResponse handle(String path) {
-                        return super.handle("web/" + path);
-                    }
-                })
+                .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
         web.setWebViewClient(new WebViewClient() {
