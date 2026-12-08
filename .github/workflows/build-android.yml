@@ -69,6 +69,7 @@ jobs:
 
       - name: Restore outputs for release
         if: steps.build.outcome == 'success'
+        working-directory: .
         run: |
           git checkout -f "${GITHUB_SHA}"
           cd "$GITHUB_WORKSPACE"
