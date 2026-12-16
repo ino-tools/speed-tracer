@@ -228,7 +228,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        if (web.canGoBack()) { web.goBack(); return; }
+        // 全画面を閉じる・計測中や記録ありのときの確認は、ページ側(window.__stBack)が決める
+        web.evaluateJavascript("(window.__stBack&&window.__stBack())?1:0", v -> {
+            if (!"1".equals(v) && !isFinishing()) finish();
+        });
     }
 
     @Override
