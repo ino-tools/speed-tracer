@@ -87,7 +87,8 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW); // https のページから ws://192.168.4.1 へつなぐため
         s.setUserAgentString(s.getUserAgentString() + " SpeedTracerApp/" + BuildConfigCompat.versionName(this));
-        WebView.setWebContentsDebuggingEnabled(true);
+        WebView.setWebContentsDebuggingEnabled(
+                (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
 
         ble = new BleBridge(this, web);
         web.addJavascriptInterface(new JsApi(), "STAndroid");
