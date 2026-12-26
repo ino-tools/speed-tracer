@@ -280,7 +280,7 @@ footer{text-align:center;font-size:13px;color:#8b95a3;padding:6px 0;}
 .modeBtn{flex:1;min-width:0;min-height:58px;justify-content:center;background:none;border:1px solid transparent;color:var(--dim);font-family:inherit;padding:6px 0 5px;
   border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;max-width:200px;margin:0 auto;}
 .modeBtn .mi{font-size:22px;line-height:1;filter:grayscale(1);opacity:.65;}
-.modeBtn .ml{font-size:11px;letter-spacing:0;font-weight:700;white-space:nowrap;}
+.modeBtn .ml{font-size:calc(11px*var(--mlS,1));letter-spacing:0;font-weight:700;white-space:nowrap;}
 .modeBtn.on{color:var(--tgt);background:#0A1C1A;border-color:#1a4040;}
 .modeBtn.on .mi{filter:none;opacity:1;}
 .modeBtn:focus-visible{outline:2px solid var(--tgt);outline-offset:1px;}
@@ -765,7 +765,7 @@ setTimeout(function(){if(!t0){try{start();}catch(e){finish();}}},2500); // 文�
 <div id="app">
 
 <header>
-  <div class="title">Speed Tracer <span id="verTag" style="color:#4ade80;font-size:11px;letter-spacing:0;font-weight:600;vertical-align:middle">v2026-12-18</span></div>
+  <div class="title">Speed Tracer <span id="verTag" style="color:#4ade80;font-size:11px;letter-spacing:0;font-weight:600;vertical-align:middle">v2026-12-26</span></div>
   <div class="hright">
     <a class="badge" id="manualLink" href="./manual.html" style="text-decoration:none;cursor:pointer" title="使い方(説明書)" aria-label="使い方(説明書)">📖</a>
     <span class="badge" id="wakeBadge" style="cursor:pointer">💡</span>
@@ -4785,6 +4785,27 @@ window.__circuitHide=function(){if(!running)stopWatch();};
 window.__circuitTest={onFix:onFix,state:function(){return {running:running,lap:lap,ghost:ghost,curDelta:curDelta,store:store};}};
 onTrackChange();
 if(sec.classList.contains('active'))window.__circuitShow(); // 前回サーキットモードで閉じた場合
+})();
+
+/* 下のタブ名が、端末の文字サイズ設定でボタンからはみ出さないように、はみ出す間だけ字を小さくする */
+(function(){
+  function fitModeBar(){
+    var root=document.documentElement,bs=document.querySelectorAll('#modeBar .modeBtn'),s=1;
+    if(!bs.length)return;
+    function over(){
+      for(var i=0;i<bs.length;i++){
+        var l=bs[i].querySelector('.ml');
+        if(l&&l.getBoundingClientRect().width>bs[i].clientWidth-4)return true;
+      }
+      return false;
+    }
+    root.style.setProperty('--mlS','1');
+    while(s>0.55&&over()){s-=0.05;root.style.setProperty('--mlS',s.toFixed(2));}
+  }
+  window.addEventListener('load',fitModeBar);
+  window.addEventListener('resize',fitModeBar);
+  window.addEventListener('orientationchange',function(){setTimeout(fitModeBar,200);});
+  setTimeout(fitModeBar,300);
 })();
 </script>
 </body>
